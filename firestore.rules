@@ -1,0 +1,131 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: inquiries
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required, length 1-100)
+    //   - company: string (required, length 1-100)
+    //   - email: string (required, valid email)
+    //   - phone: string (required, length 1-20)
+    //   - message: string (optional, length 0-1000)
+    //   - status: string (required, 'pending', 'approved', 'rejected')
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: territories
+    // Document ID: zipCode (5 digits)
+    // Fields:
+    //   - zip: string (required, 5 digits)
+    //   - name: string (required, length 1-100)
+    //   - status: string (required, 'Available', 'Locked')
+    //   - lockedByCompany: string (optional, length 1-100)
+    //   - updatedAt: timestamp (required)
+    //
+    // Collection: live_events
+    // Document ID: auto-generated
+    // Fields:
+    //   - service: string (required, length 1-50)
+    //   - location: string (required, length 1-100)
+    //   - action: string (required, length 1-50)
+    //   - timestamp: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.email == "financegettuppent@gmail.com" && request.auth.token.email_verified == true;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+             (request.resource.data[field] is string &&
+              request.resource.data[field].size() >= minLen &&
+              request.resource.data[field].size() <= maxLen);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidInquiry() {
+      return hasRequiredFields(['name', 'company', 'email', 'phone', 'status', 'createdAt']) &&
+             validStringLength('name', 1, 100) &&
+             validStringLength('company', 1, 100) &&
+             isValidEmail(request.resource.data.email) &&
+             validStringLength('phone', 1, 20) &&
+             isValidOptionalString('message', 0, 1000) &&
+             request.resource.data.status in ['pending', 'approved', 'rejected'] &&
+             request.resource.data.createdAt is timestamp;
+    }
+
+    function isValidTerritory() {
+      return hasRequiredFields(['zip', 'name', 'status', 'updatedAt']) &&
+             request.resource.data.zip is string && request.resource.data.zip.matches("^\\d{5}$") &&
+             validStringLength('name', 1, 100) &&
+             request.resource.data.status in ['Available', 'Locked'] &&
+             isValidOptionalString('lockedByCompany', 1, 100) &&
+             request.resource.data.updatedAt is timestamp;
+    }
+
+    function isValidLiveEvent() {
+      return hasRequiredFields(['service', 'location', 'action', 'timestamp']) &&
+             validStringLength('service', 1, 50) &&
+             validStringLength('location', 1, 100) &&
+             validStringLength('action', 1, 50) &&
+             request.resource.data.timestamp is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /inquiries/{inquiryId} {
+      // Anyone can submit an inquiry (it's a contact form)
+      allow create: if isValidInquiry() && request.resource.data.status == 'pending';
+      // Only admins can read, update, or delete inquiries
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /territories/{zipCode} {
+      // Anyone can read territories to check availability
+      allow read: if true;
+      // Only admins can modify territories
+      allow create, update, delete: if isAdmin() && isValidTerritory();
+    }
+
+    match /live_events/{eventId} {
+      // Anyone can read live events for the pulse stream
+      allow read: if true;
+      // Only admins (or a secure backend service) can create events
+      allow create, update, delete: if isAdmin() && isValidLiveEvent();
+    }
+  }
+}

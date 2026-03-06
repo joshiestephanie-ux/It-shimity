@@ -1,0 +1,7 @@
+{
+  "name": "Remix: IronClad Leads - Minneapolis",
+  "description": "Industrial-grade lead protection system for Minneapolis contractors. Stop revenue leaks with 24/7 automation.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

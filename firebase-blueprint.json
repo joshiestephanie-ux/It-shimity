@@ -1,0 +1,118 @@
+{
+  "entities": {
+    "LeadInquiry": {
+      "title": "LeadInquiry",
+      "description": "A contractor inquiring about securing a territory.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Full name of the person inquiring."
+        },
+        "company": {
+          "type": "string",
+          "description": "Name of the contractor's company."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Email address for contact."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Phone number for contact."
+        },
+        "message": {
+          "type": "string",
+          "description": "Target zip codes or additional message."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"],
+          "description": "The status of the inquiry."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the inquiry was submitted."
+        }
+      },
+      "required": ["name", "company", "email", "phone", "status", "createdAt"]
+    },
+    "Territory": {
+      "title": "Territory",
+      "description": "A zip code territory and its lock status.",
+      "type": "object",
+      "properties": {
+        "zip": {
+          "type": "string",
+          "description": "The 5-digit zip code."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the city or area."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Available", "Locked"],
+          "description": "Whether the territory is available or locked by a competitor."
+        },
+        "lockedByCompany": {
+          "type": "string",
+          "description": "The name of the company that locked it (if locked)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the territory status was last updated."
+        }
+      },
+      "required": ["zip", "name", "status", "updatedAt"]
+    },
+    "LiveEvent": {
+      "title": "LiveEvent",
+      "description": "A simulated or real live event for the pulse stream.",
+      "type": "object",
+      "properties": {
+        "service": {
+          "type": "string",
+          "description": "The trade service (e.g., HVAC, Plumbing)."
+        },
+        "location": {
+          "type": "string",
+          "description": "The city or area."
+        },
+        "action": {
+          "type": "string",
+          "description": "The action that occurred (e.g., LEAD_INTERCEPTED)."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the event occurred."
+        }
+      },
+      "required": ["service", "location", "action", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/inquiries/{inquiryId}": {
+      "schema": {
+        "$ref": "#/entities/LeadInquiry"
+      },
+      "description": "Stores contractor inquiries for territory lockouts."
+    },
+    "/territories/{zipCode}": {
+      "schema": {
+        "$ref": "#/entities/Territory"
+      },
+      "description": "Stores the lock status of specific zip codes."
+    },
+    "/live_events/{eventId}": {
+      "schema": {
+        "$ref": "#/entities/LiveEvent"
+      },
+      "description": "Stores recent events for the live pulse stream."
+    }
+  }
+}
