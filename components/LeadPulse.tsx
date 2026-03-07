@@ -2,9 +2,6 @@
 import React, { useEffect, useState } from 'react';
 import { Activity, ShieldCheck, Zap } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { collection, query, orderBy, limit, onSnapshot, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../src/firebase';
-import { handleFirestoreError, OperationType } from '../src/firestoreErrorHandler';
 import { LeadEvent } from '../types';
 
 const CITIES = ['Plymouth', 'Edina', 'Maple Grove', 'Minnetonka', 'Wayzata', 'Bloomington'];
@@ -13,70 +10,6 @@ const ACTIONS = ['LEAD CAPTURED', 'JOB BOOKED', 'SYSTEM SYNC'];
 
 const LeadPulse: React.FC = () => {
   const [events, setEvents] = useState<LeadEvent[]>([]);
-
-  // Listen to real events from Firestore
-  useEffect(() => {
-    const path = 'live_events';
-    const q = query(collection(db, path), orderBy('timestamp', 'desc'), limit(3));
-    
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const newEvents: LeadEvent[] = [];
-      snapshot.forEach((doc) => {
-        const data = doc.data();
-        newEvents.push({
-          id: doc.id,
-          service: data.service,
-          location: data.location,
-          action: data.action,
-          timestamp: 'Just now' // Simplified for UI
-        });
-      });
-      
-      // If we don't have enough real events, pad with some generated ones for the demo
-      if (newEvents.length < 3) {
-         const padding = Array.from({ length: 3 - newEvents.length }).map((_, i) => generateEvent(i));
-         setEvents([...newEvents, ...padding]);
-      } else {
-         setEvents(newEvents);
-      }
-    }, (error) => {
-      console.error("Error fetching live events:", error);
-      handleFirestoreError(error, OperationType.LIST, path);
-    });
-
-    return () => unsubscribe();
-  }, []);
-
-  // Simulate incoming events by writing to Firestore (only for demo purposes)
-  useEffect(() => {
-    const interval = setInterval(async () => {
-      try {
-        const city = CITIES[Math.floor(Math.random() * CITIES.length)];
-        const service = SERVICES[Math.floor(Math.random() * SERVICES.length)];
-        const action = ACTIONS[Math.floor(Math.random() * ACTIONS.length)];
-        
-        // In a real app, this would be done by a secure backend, not the client.
-        // We are doing this here just to keep the pulse stream moving for the demo.
-        // NOTE: This will fail if the user is not an admin based on our security rules,
-        // so we wrap it in a try/catch and silently fail if they don't have permission.
-        await addDoc(collection(db, 'live_events'), {
-          service,
-          location: city,
-          action,
-          timestamp: serverTimestamp()
-        });
-      } catch (e) {
-        // Silently fail - they probably aren't an admin, which is fine.
-        // We'll just fallback to local state updates if the DB write fails.
-        setEvents(prev => {
-          const newEvent = generateEvent(Date.now());
-          return [newEvent, ...prev.slice(0, 2)];
-        });
-      }
-    }, 8000);
-
-    return () => clearInterval(interval);
-  }, []);
 
   const generateEvent = (idSeed: number): LeadEvent => {
     const city = CITIES[Math.floor(Math.random() * CITIES.length)];
@@ -90,6 +23,20 @@ const LeadPulse: React.FC = () => {
       action
     };
   };
+
+  useEffect(() => {
+    // Initial events
+    setEvents([generateEvent(1), generateEvent(2), generateEvent(3)]);
+
+    const interval = setInterval(() => {
+      setEvents(prev => {
+        const newEvent = generateEvent(Date.now());
+        return [newEvent, ...prev.slice(0, 2)];
+      });
+    }, 8000);
+
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <div className="fixed bottom-8 left-8 z-[120] w-full max-w-[320px] pointer-events-none hidden lg:block">

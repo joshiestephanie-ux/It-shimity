@@ -1,8 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { MapPin, Search, Lock, ShieldCheck, AlertTriangle, Crosshair } from 'lucide-react';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../src/firebase';
-import { handleFirestoreError, OperationType } from '../src/firestoreErrorHandler';
 import { CityData } from '../types';
 
 const GeoTargeting: React.FC = () => {
@@ -16,25 +13,16 @@ const GeoTargeting: React.FC = () => {
     setSearching(true);
     setResult(null);
     
-    const path = `territories/${zip}`;
-    try {
-      const docRef = doc(db, 'territories', zip);
-      const docSnap = await getDoc(docRef);
-      
-      if (docSnap.exists()) {
-        setResult(docSnap.data() as CityData);
+    // Simulate network request
+    setTimeout(() => {
+      // Mock logic: some zips are locked, others available
+      if (['55424', '55345', '55447', '55344', '55416', '55401', '55122'].includes(zip)) {
+        setResult({ name: 'Territory', zip, status: 'Locked' });
       } else {
-        // If it doesn't exist in the DB, it's available
-        setResult({ name: 'New Territory', zip, status: 'Available' });
+        setResult({ name: 'Territory', zip, status: 'Available' });
       }
-    } catch (error) {
-      console.error("Error checking zip:", error);
-      // Fallback for demo purposes if DB read fails
-      setResult({ name: 'Unknown Territory', zip, status: 'Available' });
-      handleFirestoreError(error, OperationType.GET, path);
-    } finally {
       setSearching(false);
-    }
+    }, 1000);
   };
 
   return (

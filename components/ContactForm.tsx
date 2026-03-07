@@ -1,9 +1,6 @@
 import React, { useState } from 'react';
 import { Send, CheckCircle, AlertCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../src/firebase';
-import { handleFirestoreError, OperationType } from '../src/firestoreErrorHandler';
 
 const ContactForm: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -23,25 +20,14 @@ const ContactForm: React.FC = () => {
     e.preventDefault();
     setStatus('SUBMITTING');
     
-    const path = 'inquiries';
-    try {
-      await addDoc(collection(db, path), {
-        ...formData,
-        status: 'pending',
-        createdAt: serverTimestamp()
-      });
-      
+    // Simulate network request
+    setTimeout(() => {
       setStatus('SUCCESS');
       setFormData({ name: '', email: '', phone: '', company: '', message: '' });
       
       // Reset status after 5 seconds
       setTimeout(() => setStatus('IDLE'), 5000);
-    } catch (error) {
-      console.error("Error submitting inquiry:", error);
-      setStatus('ERROR');
-      setTimeout(() => setStatus('IDLE'), 5000);
-      handleFirestoreError(error, OperationType.CREATE, path);
-    }
+    }, 1500);
   };
 
   return (

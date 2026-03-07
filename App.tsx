@@ -14,117 +14,23 @@ import Infrastructure from './components/Infrastructure';
 import ServiceArea from './components/ServiceArea';
 import LeadAudit from './components/LeadAudit';
 import IntelligenceHub from './components/IntelligenceHub';
+import CustomerPortal from './components/CustomerPortal';
+import Auth from './components/Auth';
 import { IronCladIcon } from './components/Logo';
 import { ArrowRight, Key, ExternalLink, Menu, X, ShieldCheck, Activity, AlertTriangle, Cpu } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-type View = 'LANDING' | 'INFRASTRUCTURE' | 'SERVICE_AREA' | 'AUDIT' | 'INTELLIGENCE';
+type View = 'LANDING' | 'INFRASTRUCTURE' | 'SERVICE_AREA' | 'AUDIT' | 'INTELLIGENCE' | 'PORTAL';
 
 const App: React.FC = () => {
-  const [isInitialized, setIsInitialized] = useState(false);
-  const [checkingKey, setCheckingKey] = useState(true);
   const [currentView, setCurrentView] = useState<View>('LANDING');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  const checkKeyStatus = useCallback(async () => {
-    try {
-      // Small timeout to ensure window.aistudio is populated by the host environment
-      await new Promise(resolve => setTimeout(resolve, 500));
-      if ((window as any).aistudio && typeof (window as any).aistudio.hasSelectedApiKey === 'function') {
-        const hasKey = await (window as any).aistudio.hasSelectedApiKey();
-        if (hasKey) {
-          setIsInitialized(true);
-        }
-      }
-    } catch (e) {
-      console.warn("Auth check initialization delayed or failed", e);
-    } finally {
-      setCheckingKey(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    checkKeyStatus();
-  }, [checkKeyStatus]);
-
-  const handleConnect = async () => {
-    try {
-      if ((window as any).aistudio && typeof (window as any).aistudio.openSelectKey === 'function') {
-        await (window as any).aistudio.openSelectKey();
-        setIsInitialized(true);
-      }
-    } catch (e) {
-      console.error("Connection failed", e);
-    }
-  };
 
   const navigateTo = (view: View) => {
     setCurrentView(view);
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-
-  if (checkingKey) {
-    return (
-      <div className="min-h-screen bg-base flex flex-col items-center justify-center p-8 text-center">
-        <div className="space-y-6">
-          <Activity size={48} className="text-iron animate-pulse mx-auto" />
-          <p className="text-[10px] font-bold text-muted uppercase tracking-[0.2em] animate-pulse">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!isInitialized) {
-    return (
-      <div className="min-h-screen bg-base flex flex-col items-center justify-center p-8 text-center relative overflow-hidden">
-        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none opacity-20">
-          <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_50%_50%,_rgba(245,180,0,0.1)_0%,_transparent_50%)]"></div>
-          <div className="absolute -top-24 -left-24 w-96 h-96 bg-iron/10 blur-[120px] rounded-full animate-pulse"></div>
-        </div>
-
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="max-w-xl space-y-12 relative z-10"
-        >
-          <IronCladIcon className="w-24 h-24 mx-auto drop-shadow-[0_0_20px_rgba(245,180,0,0.3)]" />
-          
-          <div className="space-y-6">
-            <div className="space-y-2">
-              <h1 className="text-5xl md:text-7xl font-display font-black text-white uppercase tracking-tighter leading-none">
-                ACCOUNT <br/> <span className="text-iron">SETUP</span>
-              </h1>
-              <div className="h-1 w-24 bg-iron mx-auto rounded-full shadow-[0_0_15px_#F5B400]"></div>
-            </div>
-            
-            <p className="text-muted font-bold uppercase tracking-[0.2em] text-[12px] leading-relaxed max-w-sm mx-auto">
-              IronClad high-performance visuals require a secure connection. Please connect a verified <span className="text-iron">Google Cloud Project</span> API key to proceed.
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-6 items-center">
-            <button 
-              onClick={handleConnect}
-              className="group relative bg-iron text-black px-12 py-5 font-display font-black uppercase tracking-widest text-xl shadow-hard hover:translate-y-[-2px] transition-all active:translate-y-0 rounded-button flex items-center gap-4"
-            >
-              <Key size={20} className="group-hover:rotate-12 transition-transform" /> 
-              CONNECT API KEY
-            </button>
-            
-            <a 
-              href="https://ai.google.dev/gemini-api/docs/billing" 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 text-muted hover:text-white text-[10px] font-black uppercase tracking-[0.4em] transition-colors border-b border-transparent hover:border-iron"
-            >
-              <ExternalLink size={12} /> View Billing Requirements
-            </a>
-          </div>
-        </motion.div>
-      </div>
-    );
-  }
 
   return (
     <div className="bg-base min-h-screen text-white font-sans selection:bg-iron selection:text-black scroll-smooth">
@@ -163,11 +69,19 @@ const App: React.FC = () => {
              <button onClick={() => navigateTo('INTELLIGENCE')} className={`text-[12px] font-bold uppercase tracking-[0.1em] transition-colors ${currentView === 'INTELLIGENCE' ? 'text-iron' : 'text-muted hover:text-white'}`}>Intelligence</button>
              <button onClick={() => navigateTo('SERVICE_AREA')} className={`text-[12px] font-bold uppercase tracking-[0.1em] transition-colors ${currentView === 'SERVICE_AREA' ? 'text-iron' : 'text-muted hover:text-white'}`}>Service Area</button>
              <button onClick={() => navigateTo('AUDIT')} className="bg-iron text-black px-6 py-2.5 text-[12px] font-black uppercase tracking-widest shadow-hard hover:brightness-105 transition-all rounded-button">Run Free Audit</button>
+             <div className="border-l border-border pl-10 flex items-center gap-6">
+               <button onClick={() => navigateTo('PORTAL')} className={`text-[12px] font-bold uppercase tracking-[0.1em] transition-colors ${currentView === 'PORTAL' ? 'text-iron' : 'text-muted hover:text-white'}`}>Portal</button>
+               <Auth />
+             </div>
           </div>
 
-          <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="lg:hidden p-2 text-white">
-            {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
+          <div className="flex lg:hidden items-center gap-4">
+            <button onClick={() => navigateTo('PORTAL')} className={`text-[10px] font-bold uppercase tracking-[0.1em] transition-colors ${currentView === 'PORTAL' ? 'text-iron' : 'text-muted hover:text-white'}`}>Portal</button>
+            <Auth />
+            <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-2 text-white">
+              {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+            </button>
+          </div>
         </div>
       </nav>
 
@@ -183,6 +97,7 @@ const App: React.FC = () => {
             <button onClick={() => navigateTo('INFRASTRUCTURE')} className="text-4xl font-display font-black uppercase">Infrastructure</button>
             <button onClick={() => navigateTo('INTELLIGENCE')} className="text-4xl font-display font-black uppercase">Intelligence</button>
             <button onClick={() => navigateTo('SERVICE_AREA')} className="text-4xl font-display font-black uppercase">Service Area</button>
+            <button onClick={() => navigateTo('PORTAL')} className="text-4xl font-display font-black uppercase">Portal</button>
             <button onClick={() => navigateTo('AUDIT')} className="text-4xl font-display font-black uppercase text-iron italic underline">Run Free Audit</button>
             <button onClick={() => setMobileMenuOpen(false)} className="text-muted font-bold uppercase tracking-widest text-[12px] pt-12">Close Menu</button>
           </motion.div>
@@ -214,7 +129,8 @@ const App: React.FC = () => {
             {currentView === 'INFRASTRUCTURE' && <Infrastructure onBack={() => navigateTo('LANDING')} />}
             {currentView === 'INTELLIGENCE' && <IntelligenceHub onBack={() => navigateTo('LANDING')} />}
             {currentView === 'SERVICE_AREA' && <ServiceArea onBack={() => navigateTo('LANDING')} />}
-            {currentView === 'AUDIT' && <LeadAudit onBack={() => navigateTo('LANDING')} />}
+            {currentView === 'AUDIT' && <LeadAudit onBack={() => navigateTo('LANDING')} onComplete={() => navigateTo('PORTAL')} />}
+            {currentView === 'PORTAL' && <CustomerPortal />}
           </motion.div>
         </AnimatePresence>
       </main>

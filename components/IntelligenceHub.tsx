@@ -26,6 +26,12 @@ const IntelligenceHub: React.FC<Props> = ({ onBack }) => {
 
   const handleQuery = async () => {
     if (!query.trim() || isStreaming || isLoading) return;
+    
+    if (!process.env.API_KEY) {
+      setResponse("[SYSTEM OFFLINE]: API Key not detected.\nIntelligence Hub requires a Gemini API key to access real-time market data and tactical strategy. Please configure your environment to proceed.");
+      return;
+    }
+
     setIsLoading(true);
     setResponse('');
     setCitations([]);
@@ -90,9 +96,9 @@ const IntelligenceHub: React.FC<Props> = ({ onBack }) => {
                           errJson.includes("PERMISSION_DENIED");
                           
       if (isAuthError) {
-        setResponse(`[ACCESS DENIED]: 403 Permission Denied.\nYour API key lacks permission or billing is not enabled. Please refresh the page to re-initiate handshake with a valid Google Cloud project key.`);
+        setResponse(`[ACCESS DENIED]: 403 Permission Denied.\nYour API key lacks permission or billing is not enabled. Please verify your Google Cloud project settings.`);
       } else {
-        setResponse(`[FATAL ERROR]: ${err.message || 'SYSTEM_UNREACHABLE'}\nRefresh the page if error persists.`);
+        setResponse(`[FATAL ERROR]: ${err.message || 'SYSTEM_UNREACHABLE'}\nPlease try again later.`);
       }
     } finally {
       setIsLoading(false);

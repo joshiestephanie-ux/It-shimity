@@ -121,6 +121,11 @@ const HeroVisual: React.FC<HeroVisualProps> = ({ activeTrade }) => {
   };
 
   const generateInfrastructureVisual = async () => {
+    if (!process.env.API_KEY) {
+      setError("CONFIGURATION_ERROR: API_KEY_MISSING");
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     setProgress(0);
@@ -248,17 +253,21 @@ const HeroVisual: React.FC<HeroVisualProps> = ({ activeTrade }) => {
               <div className="text-center space-y-8 glass-panel p-8 rounded-xl border-danger/30 animate-in zoom-in-95 duration-300">
                 <ShieldAlert className="text-danger mx-auto drop-shadow-[0_0_15px_#FF3B30]" size={56} />
                 <div className="space-y-3">
-                  <h4 className="font-mono text-[12px] text-danger font-bold tracking-[0.2em]">CONNECTION_ERROR</h4>
+                  <h4 className="font-mono text-[12px] text-danger font-bold tracking-[0.2em]">{error === 'CONFIGURATION_ERROR: API_KEY_MISSING' ? 'SYSTEM_OFFLINE' : 'CONNECTION_ERROR'}</h4>
                   <p className="text-muted text-[10px] font-bold uppercase tracking-widest leading-relaxed max-w-[220px] mx-auto font-mono">
-                    Local network rejected credentials. Please re-authenticate to continue.
+                    {error === 'CONFIGURATION_ERROR: API_KEY_MISSING' 
+                      ? "Infrastructure visualization requires a Gemini API key. Please configure your environment to enable high-performance visuals."
+                      : "Local network rejected credentials. The generation service is currently unavailable."}
                   </p>
                 </div>
-                <button 
-                  onClick={handleResetSystem}
-                  className="bg-danger text-white px-8 py-4 text-[10px] font-black uppercase tracking-widest hover:brightness-110 transition-all active:scale-95 flex items-center gap-3 mx-auto rounded-button shadow-lg shadow-danger/20"
-                >
-                  <RefreshCw size={14} /> RE-AUTHENTICATE
-                </button>
+                {error !== 'CONFIGURATION_ERROR: API_KEY_MISSING' && (
+                  <button 
+                    onClick={() => setError(null)}
+                    className="bg-iron text-black px-8 py-4 text-[10px] font-black uppercase tracking-widest hover:brightness-110 transition-all active:scale-95 flex items-center gap-3 mx-auto rounded-button shadow-lg shadow-iron/20"
+                  >
+                    <RefreshCw size={14} /> RETRY CONNECTION
+                  </button>
+                )}
               </div>
             ) : (
               <div className="text-center space-y-10 group p-10 rounded-xl border border-white/5 hover:border-iron/30 transition-colors">

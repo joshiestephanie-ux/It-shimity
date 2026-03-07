@@ -1,8 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { ArrowLeft, Search, Filter, Lock, CheckCircle, MapPin, Crosshair } from 'lucide-react';
-import { collection, onSnapshot, query } from 'firebase/firestore';
-import { db } from '../src/firebase';
-import { handleFirestoreError, OperationType } from '../src/firestoreErrorHandler';
 import CommandCenter3D from './CommandCenter3D';
 
 interface Props {
@@ -35,52 +32,8 @@ const DEFAULT_TERRITORIES: Territory[] = [
 
 const ServiceArea: React.FC<Props> = ({ onBack }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [territories, setTerritories] = useState<Territory[]>(DEFAULT_TERRITORIES);
+  const [territories] = useState<Territory[]>(DEFAULT_TERRITORIES);
   const [hoveredTerritory, setHoveredTerritory] = useState<Territory | null>(null);
-
-  useEffect(() => {
-    const path = 'territories';
-    const q = query(collection(db, path));
-    
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      if (snapshot.empty) return;
-      
-      const dbTerritories: Territory[] = [];
-      snapshot.forEach((doc) => {
-        const data = doc.data();
-        // Merge with defaults to keep coordinates if they are missing in DB
-        const defaultMatch = DEFAULT_TERRITORIES.find(t => t.zip === doc.id);
-        dbTerritories.push({
-          city: data.name || defaultMatch?.city || 'Unknown',
-          zip: doc.id,
-          status: data.status || 'Available',
-          trade: data.lockedByCompany || data.trade || '-',
-          x: data.x || defaultMatch?.x || Math.random() * 80 + 10,
-          y: data.y || defaultMatch?.y || Math.random() * 80 + 10,
-        });
-      });
-      
-      // Merge: DB territories override defaults
-      const merged = [...DEFAULT_TERRITORIES];
-      dbTerritories.forEach(dbT => {
-        const idx = merged.findIndex(t => t.zip === dbT.zip);
-        if (idx > -1) {
-          merged[idx] = dbT;
-        } else {
-          merged.push(dbT);
-        }
-      });
-      
-      setTerritories(merged);
-    }, (error) => {
-      if (error instanceof Error && error.message.includes('permission')) {
-        handleFirestoreError(error, OperationType.GET, path);
-      }
-      console.error("Error fetching territories:", error);
-    });
-
-    return () => unsubscribe();
-  }, []);
 
   const filtered = territories.filter(t => 
     t.zip.includes(searchTerm) || t.city.toLowerCase().includes(searchTerm.toLowerCase())
